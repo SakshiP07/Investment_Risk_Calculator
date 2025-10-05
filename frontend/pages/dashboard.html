@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard • InvestIQ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../index.html" class="nav-logo">
+      <div class="logo-icon"></div>
+    </a>
+    
+    <div class="nav-center">
+      <ul class="nav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./calculator.html" class="active">Calculations</a></li>
+        <li><a href="./about.html">About Us</a></li>
+      </ul>
+    </div>
+    
+    <div class="nav-auth">
+      <a href="./login.html?mode=login" class="login-link">Login</a>
+      <a href="./login.html?mode=signup" class="signup-link">Sign Up</a>
+    </div>
+  </nav>
+
+  
+
+  <main class="container">
+    <div style="text-align: center; margin-bottom: 40px;">
+      <h1 style="font-size: 36px; font-weight: 700; margin: 0 0 16px; background: linear-gradient(135deg, #2563eb, #0ea5e9); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">
+        Investment Dashboard
+      </h1>
+      <p style="font-size: 18px; color: var(--muted); margin: 0;">Track your investment performance and risk profile</p>
+    </div>
+    
+    <div class="grid">
+      <section class="card" style="grid-column: span 12; background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7)); backdrop-filter: blur(10px);">
+        <h2 style="text-align: center; margin-bottom: 10px;">Hello, <span id="name">Investor</span> 👋</h2>
+        <p class="help" style="text-align: center; margin-bottom: 30px;">Your latest risk profile snapshot</p>
+        <div class="kpi">
+          <div class="item">
+            <div class="label">Risk Score</div>
+            <div id="kpi-score" style="font-size:28px; font-weight:700;">—</div>
+          </div>
+          <div class="item">
+            <div class="label">Category</div>
+            <div id="kpi-category" style="font-size:28px; font-weight:700;">—</div>
+          </div>
+          <div class="item">
+            <div class="label">Latest Allocation</div>
+            <div class="alloc-bar" style="margin-top:10px;">
+              <div id="alloc-stocks" class="stocks" style="width:0%"></div>
+              <div id="alloc-bonds" class="bonds" style="width:0%"></div>
+              <div id="alloc-cash" class="cash" style="width:100%"></div>
+            </div>
+            <div class="alloc-legend" style="margin-top:8px;">
+              <span class="dot stocks"></span> <span id="stocks-label">0%</span>
+              <span class="dot bonds"></span> <span id="bonds-label">0%</span>
+              <span class="dot cash"></span> <span id="cash-label">100%</span>
+            </div>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:12px;">
+          <a class="btn primary" href="./calculator.html">New Calculation</a>
+          <a class="btn" href="./history.html">View History</a>
+        </div>
+      </section>
+
+      <section class="card" style="grid-column: span 12; background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.7)); backdrop-filter: blur(10px);">
+        <h3 style="text-align: center; margin-bottom: 20px;">Recent Calculations</h3>
+        <ul id="recent-list" class="list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="../js/app.js"></script>
+  <script>
+    if (!App.Guard.login('./login.html')) { throw new Error('redirect'); }
+
+    const user = App.Auth.getUser();
+    const nameEl = document.getElementById('name');
+    nameEl.textContent = user?.name || 'Investor';
+
+    const stocksBar = document.getElementById('alloc-stocks');
+    const bondsBar = document.getElementById('alloc-bonds');
+    const cashBar = document.getElementById('alloc-cash');
+    const stocksLabel = document.getElementById('stocks-label');
+    const bondsLabel = document.getElementById('bonds-label');
+    const cashLabel = document.getElementById('cash-label');
+
+    function renderAlloc({ stocks, bonds, cash }) {
+      stocksBar.style.width = `${stocks}%`;
+      bondsBar.style.width = `${bonds}%`;
+      cashBar.style.width = `${cash}%`;
+      stocksLabel.textContent = `${stocks}%`;
+      bondsLabel.textContent = `${bonds}%`;
+      cashLabel.textContent = `${cash}%`;
+    }
+
+    async function loadRecent() {
+      try {
+        const history = await App.API.request(`/risk/history/${user.id}`);
+        const recentList = document.getElementById('recent-list');
+        recentList.innerHTML = '';
+        history.slice(0, 5).forEach(item => {
+          const li = document.createElement('li');
+          const date = new Date(item.createdAt).toLocaleString();
+          li.innerHTML = `<span>${date}</span><span class="tag">${item.result.category}</span><span>Score: <strong>${item.result.riskScore}</strong></span>`;
+          recentList.appendChild(li);
+        });
+        if (history[0]) {
+          document.getElementById('kpi-score').textContent = history[0].result.riskScore;
+          document.getElementById('kpi-category').textContent = history[0].result.category;
+          renderAlloc(history[0].result.recommendedAllocation);
+        }
+      } catch (err) {
+        App.UI.toast(err.message);
+      }
+    }
+
+    loadRecent();
+  </script>
+</body>
+</html>

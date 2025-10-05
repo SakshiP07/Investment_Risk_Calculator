@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>History • InvestIQ</title>
+  <link rel="stylesheet" href="../css/base.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../index.html" class="nav-logo">
+      <div class="logo-icon"></div>
+    </a>
+    
+    <div class="nav-center">
+      <ul class="nav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./calculator.html" class="active">Calculations</a></li>
+        <li><a href="./about.html">About Us</a></li>
+      </ul>
+    </div>
+    
+    <div class="nav-auth">
+      <a href="./login.html" class="login-link">Login</a>
+      <a href="./login.html" class="signup-link">Sign Up</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="card">
+      <h2>History</h2>
+      <div class="actions" style="margin-bottom:10px;">
+        <select id="sort" class="select">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="scoreH">Score high → low</option>
+          <option value="scoreL">Score low → high</option>
+        </select>
+        <a class="btn" href="./dashboard.html">Back</a>
+      </div>
+      <ul id="history-list" class="list"></ul>
+      <p class="help" id="empty" style="display:none;">No history yet.</p>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="../js/app.js"></script>
+  <script>
+    if (!App.Guard.login('./login.html')) { throw new Error('redirect'); }
+
+    const user = App.Auth.getUser();
+    const listEl = document.getElementById('history-list');
+    const emptyEl = document.getElementById('empty');
+    const sortEl = document.getElementById('sort');
+
+    function render(items) {
+      listEl.innerHTML = '';
+      if (!items.length) { emptyEl.style.display = 'block'; return; }
+      emptyEl.style.display = 'none';
+      items.forEach(item => {
+        const li = document.createElement('li');
+        const date = new Date(item.createdAt).toLocaleString();
+        li.innerHTML = `<span>${date}</span><span class="tag">${item.result.category}</span><span>Score: <strong>${item.result.riskScore}</strong></span>`;
+        listEl.appendChild(li);
+      });
+    }
+
+    async function load() {
+      try {
+        const data = await App.API.request(`/risk/history/${user.id}`);
+        applySort(data);
+      } catch (err) { App.UI.toast(err.message); }
+    }
+
+    function applySort(data) {
+      const mode = sortEl.value;
+      const items = [...data];
+      if (mode === 'new') items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      if (mode === 'old') items.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      if (mode === 'scoreH') items.sort((a, b) => b.result.riskScore - a.result.riskScore);
+      if (mode === 'scoreL') items.sort((a, b) => a.result.riskScore - b.result.riskScore);
+      render(items);
+    }
+
+    sortEl.addEventListener('change', load);
+    load();
+  </script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator • InvestIQ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+  <link rel="stylesheet" href="../css/base.css" />
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../index.html" class="nav-logo">
+      <div class="logo-icon"></div>
+    </a>
+    
+    <div class="nav-center">
+      <ul class="nav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="./calculator.html" class="active">Calculations</a></li>
+        <li><a href="./about.html">About Us</a></li>
+      </ul>
+    </div>
+    
+    <div class="nav-auth">
+      <a href="./login.html?mode=login" class="login-link">Login</a>
+      <a href="./login.html?mode=signup" class="signup-link">Sign Up</a>
+    </div>
+  </nav>
+  
+  <main>
+    <div class="container">
+    <div style="display: flex; justify-content: center; margin-top: 24px;">
+      <section class="card flat" style="max-width:720px; width: 100%;">
+        <h2 style="text-align: center; margin-bottom: 24px; font-size: 28px; font-weight: 700;">Risk Assessment Form</h2>
+        <p class="help" style="text-align: center; margin-bottom: 40px; font-size: 16px;">Fill out the form below. Results will appear after submission.</p>
+        <form id="calc-form">
+          <div class="row"><label class="label">Investment Amount ($)</label><input class="input" type="number" id="amount" min="0" step="100" required /></div>
+          <div class="row"><label class="label">Risk Tolerance (1-10)</label><input class="input" type="number" id="tolerance" min="1" max="10" required /></div>
+          <div class="row"><label class="label">Market Volatility (0.5 - 3.0)</label><input class="input" type="number" id="volatility" min="0.5" max="3" step="0.1" required /></div>
+          <div class="row"><label class="label">Time Horizon (years)</label><input class="input" type="number" id="horizon" min="1" max="30" required /></div>
+          <div id="calc-error" class="error" style="display:none;"></div>
+          <div class="actions" style="justify-content: center; margin-top: 30px;">
+            <button class="btn primary" type="submit" style="padding: 16px 32px; font-size: 16px; font-weight: 600;">Calculate Risk</button>
+            <a class="btn" href="./dashboard.html" style="padding: 16px 32px; font-size: 16px;">Back to Dashboard</a>
+          </div>
+        </form>
+      </section>
+    </div>
+    <div style="display: flex; justify-content: center; margin-top: 28px;">
+      <section class="card flat" style="max-width:720px; width: 100%;">
+        <h3 style="text-align: center; margin-bottom: 24px; color: var(--text); font-size: 24px; font-weight: 700;">Risk Assessment Result</h3>
+        <div id="result" style="text-align: center;"><p class="help" style="font-size: 16px;">Fill out the form above to see your risk assessment results.</p></div>
+      </section>
+    </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="../js/app.js"></script>
+  <script>
+    if (!App.Guard.login('./login.html')) { throw new Error('redirect'); }
+
+    const formEl = document.getElementById('calc-form');
+    const resultEl = document.getElementById('result');
+    const errorEl = document.getElementById('calc-error');
+    const user = App.Auth.getUser();
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.style.display = 'none';
+      const investmentAmount = Number(document.getElementById('amount').value);
+      const riskTolerance = Number(document.getElementById('tolerance').value);
+      const volatility = Number(document.getElementById('volatility').value);
+      const timeHorizonYears = Number(document.getElementById('horizon').value);
+      if (!investmentAmount || !riskTolerance || !volatility || !timeHorizonYears) { errorEl.textContent = 'All fields are required'; errorEl.style.display = 'block'; return; }
+      try {
+        const data = await App.API.request('/risk/calculate', { method: 'POST', body: { investmentAmount, riskTolerance, volatility, timeHorizonYears, userId: user.id } });
+        resultEl.innerHTML = `<div class="kpi"><div class="item"><div class="label">Risk Score</div><div style="font-size:28px; font-weight:700;">${data.riskScore}</div></div><div class="item"><div class="label">Category</div><div style="font-size:28px; font-weight:700;">${data.category}</div></div><div class="item"><div class="label">Allocation</div><div class="alloc-bar" style="margin-top:10px;"><div class="stocks" style="width:${data.recommendedAllocation.stocks}%"></div><div class="bonds" style="width:${data.recommendedAllocation.bonds}%"></div><div class="cash" style="width:${data.recommendedAllocation.cash}%"></div></div></div></div>`;
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      }
+    });
+  </script>
+  
+  <!-- Site Footer -->
+  <footer class="site-footer" style="margin-top: 48px;">
+    <div class="footer-wrap">
+      <div class="top">
+        <div>
+          <div class="brand"><span class="badge">IQ</span> InvestIQ</div>
+          <div class="muted">Smarter investing decisions powered by clear risk insights.</div>
+          <div class="socials">
+            <a href="#" aria-label="LinkedIn">in</a>
+            <a href="#" aria-label="Twitter">t</a>
+            <a href="#" aria-label="Instagram">ig</a>
+          </div>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a href="../index.html">Home</a></li>
+            <li><a href="./calculator.html">Calculations</a></li>
+            <li><a href="./about.html">About Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>For Investors</h4>
+          <ul>
+            <li><a href="./login.html?mode=login">Login</a></li>
+            <li><a href="./login.html?mode=signup">Sign Up</a></li>
+            <li><a href="./account.html">My Account</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Company</h4>
+          <ul>
+            <li><a href="../index.html#pricing">Pricing</a></li>
+            <li><a href="../index.html#features">Features</a></li>
+            <li><a href="#">Contact Us</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="bottom">
+        <div>© 2025 InvestIQ. All rights reserved.</div>
+        <div>
+          <a href="#">Privacy Policy</a>
+          &nbsp;·&nbsp;
+          <a href="#">Terms of Service</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+</body>
+<script src="../js/app.js" defer></script>
+</html>
